@@ -16,12 +16,14 @@
 #include "UIUtils.h"
 #include "generalUtils.h"
 
-#define BUTTON_UP 22
-#define BUTTON_DOWN 21
-#define BUTTON_OK 28
-#define BUTTON_BACK 20
-#define BUTTON_PAUSE 15
+#include "ID3.h"
+#include "ID3Callback.h"
 
+#define BUTTON_UP 28
+#define BUTTON_DOWN 22
+#define BUTTON_PAUSE 21
+#define BUTTON_OK 17
+#define BUTTON_BACK 19
 
 #define SCREEN_WIDTH 128 // OLED display width, in pixels
 #define SCREEN_HEIGHT 32 // OLED display height, in pixels
@@ -44,7 +46,7 @@ String entry;
 byte buttonState;
 
 
-Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire1, -1);
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 
 Adafruit_TLV320DAC3100 codec;  // Create codec object
 
@@ -79,13 +81,14 @@ void setup() {
   pinMode(BUTTON_OK, INPUT_PULLUP);
   pinMode(BUTTON_BACK, INPUT_PULLUP);
   pinMode(BUTTON_PAUSE, INPUT_PULLUP);
-
   initDAC(codec, dac);
 
   initSD();
 
   // Start the background player
   BMP.begin();
+
+  BMP.pause();
 
   initUI(display);  
   
@@ -94,6 +97,7 @@ void setup() {
   delay(5000);
 
   drawPath(display);
+
 }
 
 void loop() {
@@ -105,6 +109,7 @@ void loop() {
       songChange();
       BMP.flush();
       f = SD.open(queue[songIndex]);
+      processID3(f, id3Callback);
       f.setTimeout(2000);
       auto p = f.position();
       p = p & ~511; // Ensure on a sector boundary, MP3 will resync appropriately
@@ -119,6 +124,22 @@ void loop() {
     }
   }
 
+  
+
+  //check if song has ended
+  if (f)
+  {
+    fName = String(f.name());
+    if (fName.substring(fName.lastIndexOf("."), fName.length()) == ".wav")
+    {
+      if (getTrackLengthSeconds(f.size()) == getTrackLengthSeconds(f.position()))
+      {
+        endTrack();
+      }
+    }
+  }
+  
+
   // Stuff the buffer with as much as it will take, only doing full sector reads for performance
   while (f && BMP.availableForWrite() > 1024) {
     int len = f.read(filebuff, 1024);
@@ -127,15 +148,7 @@ void loop() {
       if (fail)
       {
         fail = false;
-        String trackName = getSongName(f);
-        String albumName = getAlbum(f);
-        String artistName = getArtist(f);
-        unsigned long trackLength = getTrackLengthSeconds(f.size());
-        f.close();
-        File scrobble = SD.open(".SongHistory.csv", FILE_WRITE);
-        scrobble.println(artistName + "," + trackName + "," + albumName + "," + String(trackLength));
-        scrobble.close();
-        songIndex += 1;
+        endTrack();
       }
       else
       {
@@ -148,7 +161,9 @@ void loop() {
       BMP.write(filebuff, len); 
     }
   }
+}
 
+void loop1() {
   if (checkButton(BUTTON_UP, prevButtonUp, lastUp))
   {
     if (playingMode)
@@ -233,6 +248,7 @@ void loop() {
         }
       }
     }
+    
   }
 
   if (checkButton(BUTTON_BACK, prevButtonBack, lastBack))
@@ -288,6 +304,7 @@ void loop() {
       }
     }
   }
+
   if (playingMode)
   {
     if (millis() - lastScrollUpdate > scrollSpeed)
@@ -423,4 +440,17 @@ void playlistAddOrRemove(bool add)
   getFolders();
   drawPath(display);
 
+}
+
+void endTrack()
+{
+  String trackName = getSongName(f);
+  String albumName = getAlbum(f);
+  String artistName = getArtist(f);
+  unsigned long trackLength = getTrackLengthSeconds(f.size());
+  f.close();
+  File scrobble = SD.open(".SongHistory.csv", FILE_WRITE);
+  scrobble.println(artistName + "," + trackName + "," + albumName + "," + String(trackLength));
+  scrobble.close();
+  songIndex += 1;
 }

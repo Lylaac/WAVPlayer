@@ -1,14 +1,17 @@
 #include "DACUtils.h"
 #include <Adafruit_TLV320DAC3100.h>
 #include <I2S.h>
+#include <string.h>
 
-#define pBCLK  D9
-#define pWS    D10
-#define pDOUT  D11
-#define pRESET 7
+#define pBCLK  D13
+#define pWS    D14
+#define pDOUT  D15
+#define pRESET 16
 
 void initDAC(Adafruit_TLV320DAC3100& codec, I2S& i2s)
 {
+  Wire1.setSCL(11);
+  Wire1.setSDA(10);
   Serial.begin(115200);
   // Hardware reset
   pinMode(pRESET, OUTPUT);
@@ -18,7 +21,8 @@ void initDAC(Adafruit_TLV320DAC3100& codec, I2S& i2s)
   delay(100);
 
   Serial.println("Initializing codec...");
-  if (!codec.begin()) {
+  Serial.println("test");
+  if (!codec.begin(TLV320DAC3100_I2CADDR_DEFAULT, &Wire1)) {
     Serial.println("Failed to initialize codec!");
   }
   codec.reset();
@@ -79,6 +83,7 @@ void initDAC(Adafruit_TLV320DAC3100& codec, I2S& i2s)
   i2s.setBCLK(pBCLK);
   i2s.setDATA(pDOUT);
   i2s.setBitsPerSample(16);
+
 }
 
 void changeVolume(Adafruit_TLV320DAC3100& codec, bool up)

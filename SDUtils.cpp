@@ -1,10 +1,10 @@
 #include <SD.h>
 #include "SDUtils.h"
 
-const int _MISO = 16;  // AKA SPI RX
-const int _MOSI = 19;  // AKA SPI TX
-const int _CS = 17;
-const int _SCK = 18;
+const int _MISO = 0;  // AKA SPI RX
+const int _MOSI = 3;  // AKA SPI TX
+const int _CS = 1;
+const int _SCK = 2;
 
 void initSD()
 {

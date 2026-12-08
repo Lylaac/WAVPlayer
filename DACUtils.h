@@ -1,5 +1,6 @@
 #include <Adafruit_TLV320DAC3100.h>
 #include <I2S.h>
+#include <string.h>
 
 #ifndef DACUtils_H
 

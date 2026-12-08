@@ -41,3 +41,11 @@ float getTrackLengthSeconds(unsigned long size)
   float length = size / byteRate;
   return length;
 }
+
+void padTo(String &str, const size_t num, const char paddingChar)
+{
+    if(num > str.length())
+    {
+      str = paddingChar * (num - str.length()) + str;
+    }
+}

@@ -17,4 +17,6 @@ int getTrackLengthMinutes(unsigned long size);
 
 float getTrackLengthSeconds(unsigned long size);
 
+void padTo(String &str, const size_t num, const char paddingChar);
+
 #endif

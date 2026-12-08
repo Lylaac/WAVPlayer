@@ -325,6 +325,9 @@ void displaySong(Adafruit_SSD1306& display, File track)
   String currentMinLength = String(getTrackLengthMinutes(track.position()));
   String currentSecLength = String(getTrackRemainderSeconds(track.position()));
 
+  padTo(fullSecLength, 2, 0);
+  padTo(currentSecLength, 2, 0);
+
   String timeStamp = currentMinLength + ":" + currentSecLength + "/" + fullMinLength + ":" + fullSecLength;
 
   display.clearDisplay();
